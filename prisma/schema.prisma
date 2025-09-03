@@ -1,0 +1,278 @@
+generator client {
+  provider      = "prisma-client-js"
+  binaryTargets = ["native", "debian-openssl-1.1.x"]
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model Account {
+  id                String  @id @default(cuid())
+  userId            String
+  type              String
+  provider          String
+  providerAccountId String
+  refresh_token     String?
+  access_token      String?
+  expires_at        Int?
+  token_type        String?
+  scope             String?
+  id_token          String?
+  session_state     String?
+  videosId          String?
+  user              User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([provider, providerAccountId])
+}
+
+model Session {
+  id           String   @id @default(cuid())
+  sessionToken String   @unique
+  userId       String
+  expires      DateTime
+  videosId     String?
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model User {
+  id            String     @id @default(cuid())
+  name          String?
+  email         String?    @unique
+  emailVerified DateTime?
+  image         String?    @db.Text
+  password      String?
+  createdAt     DateTime   @default(now())
+  updatedAt     DateTime   @updatedAt
+  phone         String?
+  pricePaid     Float?
+  roleId        String
+  dolarValue    Float?
+  bronze        Int        @db.SmallInt
+  silver        Int        @db.SmallInt
+  gold          Int        @db.SmallInt
+  platinum      Int        @db.SmallInt
+  trialVersion  Boolean?   @default(false)
+  isFutures     Boolean?   @default(false)
+  isSpot        Boolean?   @default(false)
+  sessions      Session[]
+  Account       Account[]
+  role          Role       @relation(fields: [roleId], references: [id])
+  movements     Movement[]
+  Balance       Balance[]
+}
+
+model Videos {
+  id                 String   @id @default(cuid())
+  title              String
+  description        String   @db.Text
+  additionalMaterial String?
+  idYoutube          String
+  createdAt          DateTime @default(now())
+  updatedAt          DateTime @updatedAt
+}
+
+model Role {
+  id   String @id @default(cuid())
+  name String @unique
+  User User[]
+}
+
+model VerificationToken {
+  identifier String
+  token      String   @unique
+  expires    DateTime
+
+  @@unique([identifier, token])
+}
+
+model Exchange {
+  id              String            @id @default(cuid())
+  tag             String            @unique
+  name            String
+  fee             Float
+  image_url       String?           @db.Text
+  convert         Boolean
+  active          Boolean           @default(true)
+  bronze          Boolean
+  silver          Boolean
+  gold            Boolean
+  platinum        Boolean
+  registerUrl     String?
+  ExchangeCoinTax ExchangeCoinTax[]
+  Balance         Balance[]
+}
+
+model Coin {
+  id              String            @id @default(cuid())
+  name            String            @unique
+  ticker          String
+  image_url       String?           @db.Text
+  active          Boolean
+  createdAt       DateTime          @default(now())
+  updatedAt       DateTime          @updatedAt
+  isFanToken      Boolean           @default(false)
+  ExchangeCoinTax ExchangeCoinTax[]
+}
+
+model ExchangeCoinTax {
+  id            String   @id @default(cuid())
+  exchangeId    String
+  coinId        String
+  tax           Float
+  confirmations Int
+  active        Boolean  @default(true)
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+  exchange      Exchange @relation(fields: [exchangeId], references: [id], onDelete: Cascade)
+  coin          Coin     @relation(fields: [coinId], references: [id], onDelete: Cascade)
+}
+
+model IP {
+  id     String @id @default(cuid())
+  userId String @unique
+  ip     String
+}
+
+model SupportPhone {
+  id     String @id @db.VarChar(255)
+  number String @db.VarChar(255)
+}
+
+model Movement {
+  id                 String   @id @default(cuid())
+  userId             String
+  selectedBuyBroker  String
+  selectedSellBroker String
+  selectedCurrency   String
+  volume             String
+  buyPrice           String
+  sellPrice          String
+  brokerBuyIcon      String?
+  brokerSellIcon     String?
+  currencyIcon       String?
+  createdAt          DateTime @default(now())
+  user               User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId], map: "userId_index")
+}
+
+model Balance {
+  id         String   @id @default(cuid())
+  userId     String
+  exchangeId String
+  balance    Float
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @default(now()) @updatedAt
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  exchange   Exchange @relation(fields: [exchangeId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, exchangeId])
+  @@index([exchangeId])
+}
+
+model CurrentOpportunities {
+  id                    String @id
+  opportunityJson       Json?
+  buyExchangeName       String
+  sellExchangeName      String
+  opportunityIdentifier String @unique
+}
+
+model AccessLog {
+  id          String   @id
+  userId      String?
+  ip          String
+  city        String?
+  browser     String
+  deviceType  AccessLog_deviceType
+  isIphone    Boolean
+  createdAt   DateTime @default(now())
+  deviceBrand String?
+  deviceModel String?
+
+  @@index([userId], map: "AccessLog_userId_fkey")
+}
+
+model CoinFuture {
+  id         String   @id
+  name       String   @unique
+  ticker     String
+  image_url  String?  @db.Text
+  active     Boolean
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime
+  isFanToken Boolean  @default(false)
+}
+
+model ExchangeCoinTaxFuture {
+  id            String   @id
+  exchangeId    String
+  coinId        String
+  tax           Float
+  confirmations Int
+  active        Boolean  @default(true)
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime
+}
+
+model TradingPair {
+  id            String   @id @default(cuid())
+  symbol        String   
+  baseAsset     String
+  quoteAsset    String
+  exchange      String
+  type          TradingPairType
+  isActive      Boolean  @default(true)
+  minVolume     Float?
+  maxVolume     Float?
+  priority      Int      @default(0)
+  lastPrice     Float?
+  volume24h     Float?
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  @@unique([symbol, exchange, type])
+  @@index([symbol])
+  @@index([exchange])
+  @@index([isActive])
+}
+
+model ArbitrageOpportunity {
+  id                String   @id @default(cuid())
+  symbol            String
+  spotExchange      String
+  futuresExchange   String
+  spotPrice         Float
+  futuresPrice      Float
+  spread            Float
+  spreadPercent     Float
+  recommendation    String
+  estimatedProfit   Float
+  executedAt        DateTime?
+  status            ArbitrageStatus @default(ACTIVE)
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+
+  @@index([symbol])
+  @@index([status])
+  @@index([createdAt])
+}
+
+enum TradingPairType {
+  SPOT
+  FUTURES
+}
+
+enum ArbitrageStatus {
+  ACTIVE
+  EXECUTED
+  EXPIRED
+  CANCELLED
+}
+
+enum AccessLog_deviceType {
+  MOBILE
+  DESKTOP
+}
